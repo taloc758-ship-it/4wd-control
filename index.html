@@ -643,7 +643,10 @@ fetch('/status',{cache:'no-store'})
 if(j && typeof j.pw==='number'){
 slider.disabled=false; btnStop.disabled=false;
 setLink('warn','正在连接…');
-mode='http'; startPump(); wsConnect();
+mode='http';
+showSignal(j);
+if(typeof j.pw==='number'){ targetUs=j.pw; paint(); }
+startPump(); wsConnect();
 return;
 }
 if(navigator.bluetooth){ enterBle(); return; }
