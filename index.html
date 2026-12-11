@@ -35,10 +35,30 @@ padding:14px 14px 30px;user-select:none;-webkit-user-select:none;-webkit-text-si
 color:var(--dim);font:600 15px/1 inherit;transition:.15s;box-shadow:none}
 .seg.on{background:var(--acc);color:#fff;box-shadow:0 2px 8px rgba(37,99,235,.28)}
 .seg.on.rev{background:var(--bad);box-shadow:0 2px 8px rgba(229,72,77,.28)}
+/* 半圆表盘 */
+.gauge{position:relative;max-width:340px;margin:0 auto;padding:2px 0 0}
+.gauge svg{width:100%;height:auto;display:block;overflow:visible}
+.gauge .arcbg{fill:none;stroke:#e9edf4;stroke-width:15;stroke-linecap:round}
+.gauge .arcfill{fill:none;stroke:#22c55e;stroke-width:15;stroke-linecap:round;
+transition:stroke-dasharray .12s linear,stroke .18s}
+.gauge.rev .arcfill{stroke:#ef5b60}
+.gauge .tick{stroke:#cfd6e2;stroke-width:2;stroke-linecap:round}
+.gauge .needlewrap{transform-origin:120px 120px;transform-box:view-box;
+transform:rotate(-90deg);transition:transform .12s linear}
+.gauge .needle{stroke:#0f1520;stroke-width:4;stroke-linecap:round}
+.gauge.rev .needle{stroke:#c8282e}
+.gauge .hub{fill:#0f1520}
+.gauge.rev .hub{fill:#c8282e}
+.gauge .hub2{fill:#fff}
+.gauge .glabel{position:absolute;left:0;right:0;top:46%;text-align:center;pointer-events:none}
+.gauge .big{display:flex;align-items:baseline;justify-content:center;gap:2px;line-height:1}
+.gauge .big b{font-size:54px;font-weight:800;letter-spacing:-2px;font-variant-numeric:tabular-nums}
+.gauge .big i{font-size:19px;font-style:normal;color:var(--faint);font-weight:700}
+.gauge .sub{margin-top:4px;font-size:13px;color:var(--dim);display:flex;gap:10px;justify-content:center}
 /* 大数字 */
 .readout{text-align:center;padding:18px 0 4px}
 .big{display:flex;align-items:baseline;justify-content:center;gap:2px;line-height:1}
-.big b{font-size:68px;font-weight:800;letter-spacing:-3px;font-variant-numeric:tabular-nums}
+.readout .big b{font-size:50px;font-weight:800;letter-spacing:-2.5px;font-variant-numeric:tabular-nums}
 .big i{font-size:22px;font-style:normal;color:var(--faint);font-weight:700}
 .sub{margin-top:8px;font-size:13px;color:var(--dim);display:flex;gap:12px;justify-content:center}
 .sub .us{color:var(--faint);font-variant-numeric:tabular-nums}
@@ -46,8 +66,8 @@ color:var(--dim);font:600 15px/1 inherit;transition:.15s;box-shadow:none}
 .dir.f{color:var(--ok)}
 .dir.r{color:var(--bad)}
 /* 滑块 */
-#s{--p:0%;-webkit-appearance:none;width:100%;height:44px;background:transparent;margin:12px 0 0}
-#s::-webkit-slider-runnable-track{height:44px;border-radius:14px;
+#s{--p:0%;-webkit-appearance:none;width:100%;height:30px;background:transparent;margin:14px 0 0}
+#s::-webkit-slider-runnable-track{height:30px;border-radius:11px;
 background:linear-gradient(90deg,#22c55e 0%,#22c55e var(--p),#e9edf4 var(--p),#e9edf4 100%);
 box-shadow:inset 0 1px 3px rgba(17,24,39,.07)}
 #s.rev::-webkit-slider-runnable-track{
@@ -128,6 +148,19 @@ background:transparent;border:1px solid var(--line);color:var(--faint)}</style>
 <button id="dirFwd" class="seg on">前进</button>
 <button id="dirRev" class="seg">后退</button>
 </div>
+<div class="gauge" id="gauge">
+<svg viewBox="0 0 240 152">
+<path class="arcbg" pathLength="100" d="M24,120 A96,96 0 0 1 216,120"/>
+<path class="arcfill" id="gaugeArc" pathLength="100" d="M24,120 A96,96 0 0 1 216,120"
+stroke-dasharray="0 100"/>
+<g id="gaugeTicks"></g>
+<g class="needlewrap" id="gaugeNeedle">
+<line class="needle" x1="120" y1="120" x2="120" y2="42"/>
+</g>
+<circle class="hub" cx="120" cy="120" r="8.5"/>
+<circle class="hub2" cx="120" cy="120" r="3.5"/>
+</svg>
+</div>
 <div class="readout">
 <div class="big"><b id="pw">0</b><i>%</i></div>
 <div class="sub">
@@ -199,6 +232,7 @@ var autoCenter=$('autoCenter'), btnMinus=$('btnMinus'), btnPlus=$('btnPlus'), ba
 var dirFwd=$('dirFwd'), dirRev=$('dirRev'), scaleEnd=$('scaleEnd');
 var btnMode=document.getElementById('btnMode');
 var pwUsEl=document.getElementById('pwUs');
+var gaugeEl=document.getElementById('gauge'),gaugeArc=document.getElementById('gaugeArc'),gaugeNeedle=document.getElementById('gaugeNeedle');
 var sigEl=document.getElementById('sig');
 var mode='probe';
 var targetUs=US_NEU, lastSent=-1, lastSentT=0;
@@ -221,6 +255,11 @@ var pct=Math.round(Math.abs(targetUs-US_NEU)/500*100);
 pwEl.textContent=pct;
 if(slider) slider.style.setProperty('--p', pct+'%');
 if(pwUsEl) pwUsEl.textContent=targetUs+' µs';
+if(gaugeArc){ gaugeArc.style.display = pct>0 ? '' : 'none';
+gaugeArc.setAttribute('stroke-dasharray', pct+' 100'); }
+if(gaugeNeedle) gaugeNeedle.style.transform='rotate('+(-90+pct*1.8)+'deg)';
+var rev = targetUs < US_NEU;
+if(gaugeEl) gaugeEl.className='gauge'+(rev?' rev':'');
 var d=dirText(targetUs);
 dirEl.textContent=d;
 dirEl.className='dir'+(d==='正转'?' f':(d==='反转'?' r':''));
@@ -636,6 +675,22 @@ bleRaw('W');
 setTimeout(function(){ bleRaw('W'); },400);
 }
 });
+(function(){
+var g=document.getElementById('gaugeTicks');
+if(!g) return;
+var NS='http://www.w3.org/2000/svg';
+for(var i=0;i<=10;i++){
+var a=Math.PI*(1-i/10);
+var r1=72, r2=(i%5===0)?86:81;
+var l=document.createElementNS(NS,'line');
+l.setAttribute('x1',(120+Math.cos(a)*r1).toFixed(2));
+l.setAttribute('y1',(120-Math.sin(a)*r1).toFixed(2));
+l.setAttribute('x2',(120+Math.cos(a)*r2).toFixed(2));
+l.setAttribute('y2',(120-Math.sin(a)*r2).toFixed(2));
+l.setAttribute('class','tick');
+g.appendChild(l);
+}
+})();
 if(!tlLoad()){ tlAutoScale(); tlDraw(); tlMarkPreset(tlPreset); }
 setTarget(US_NEU);
 function boot(){
