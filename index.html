@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0d1117">
+<title>四驱车</title>
+<style>
+:root{ --bg:#0d1117; --panel:#161b22; --line:#30363d; --txt:#e6edf3; --dim:#8b949e;
+--ok:#3fb950; --warn:#d29922; --bad:#f85149; --acc:#58a6ff; }
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{max-width:100%;overflow-x:hidden}
+body{margin:0;background:var(--bg);color:var(--txt);
+font:16px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;
+padding:16px;user-select:none;-webkit-user-select:none;-webkit-text-size-adjust:100%}
+.bar{display:flex;align-items:center;gap:9px;font-size:14px;color:var(--dim)}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--dim);flex:0 0 auto}
+.dot.ok{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+.dot.bad{background:var(--bad)}
+.dot.warn{background:var(--warn)}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:12px}
+.pw{text-align:center}
+.pw b{font-size:52px;font-variant-numeric:tabular-nums;line-height:1.1;display:block}
+.pw span{font-size:12px;color:var(--dim);letter-spacing:1px}
+.dir{text-align:center;font-size:19px;font-weight:600;margin:4px 0 10px;color:var(--dim)}
+.dir.f{color:var(--ok)}.dir.r{color:var(--acc)}
+input[type=range]{-webkit-appearance:none;width:100%;height:64px;background:transparent;margin:6px 0 0}
+input[type=range]::-webkit-slider-runnable-track{height:64px;border-radius:14px;border:1px solid var(--line);
+background:linear-gradient(90deg,#21262d 0%,#3fb95055 100%)}
+input[type=range].rev::-webkit-slider-runnable-track{
+background:linear-gradient(90deg,#21262d 0%,#da363355 100%)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:70px;height:70px;
+border-radius:50%;background:linear-gradient(180deg,#e6edf3,#8b949e);
+border:2px solid #0d1117;margin-top:-4px;box-shadow:0 3px 14px #000a}
+input[type=range]:disabled::-webkit-slider-thumb{background:#30363d}
+.dirsw{display:flex;gap:8px;margin:14px 0 2px}
+.dirsw .seg{flex:1 1 0;min-width:0;margin:0;padding:13px 0;font:600 15px/1 inherit;
+background:#21262d;border:1px solid #30363d;color:#8b949e;border-radius:10px}
+.dirsw .seg.on{background:#1f6feb;border-color:#1f6feb;color:#fff}
+.dirsw .seg.on.rev{background:#da3633;border-color:#da3633}
+.fine{display:flex;gap:10px;margin-top:12px}
+.fine button{flex:1 1 0;min-width:0;width:auto;margin:0;padding:16px;font:600 17px/1 inherit;background:#21262d}
+.curvehead{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--dim);margin-bottom:4px}
+.curvehead .presets{display:flex;gap:6px}
+.curvehead .p{width:auto;margin:0;padding:5px 9px;font:600 12px/1 inherit;border-radius:8px;
+background:#21262d;border:1px solid #30363d;color:#8b949e}
+.curvehead .p.on{background:#1f6feb;border-color:#1f6feb;color:#fff}
+.progwrap summary{font-size:13px;color:var(--dim);cursor:pointer;outline:none}
+.progwrap[open] summary{margin-bottom:6px}
+.progrow{display:flex;gap:8px;align-items:center;margin-top:8px}
+.progrow .chk{margin:0;flex:1;font-size:13px}
+#btnPlay{width:auto;margin:0;padding:10px 18px;font:600 14px/1 inherit;border-radius:9px;
+background:#238636;border:1px solid #238636;color:#fff}
+#btnPlay.on{background:#b62324;border-color:#b62324}
+#tl{width:100%;height:104px;display:block;touch-action:none;overflow:visible}
+#tl .grid{stroke:#1b2028;stroke-width:1}
+#tl .line{stroke:#d29922;stroke-width:2.5;fill:none;stroke-linejoin:round}
+#tl .pt{fill:#d29922;stroke:#0d1117;stroke-width:2.5;cursor:grab}
+#tl .head{stroke:#e6edf3;stroke-width:1.5;opacity:0}  #btnMode{width:100%;margin-top:14px;padding:12px;font:600 13px/1 inherit;border-radius:9px;
+background:#21262d;border:1px solid #30363d;color:#8b949e}
+.bat{font-size:13px;color:var(--dim);text-align:center;margin-top:12px}
+.scale{position:relative;display:flex;justify-content:space-between;font-size:11px;color:var(--dim);padding:0 4px}
+button{width:100%;margin-top:16px;padding:20px;font:600 19px/1 inherit;color:#fff;
+border:1px solid var(--line);border-radius:12px;background:#21262d;-webkit-appearance:none}
+button:active{transform:scale(.985)}
+button:disabled{opacity:.45}
+#btnConn{background:#1f6feb;border-color:#1f6feb}
+#btnConn.on{background:#238636;border-color:#238636}
+#btnStop{background:#b62324;border-color:#b62324}
+label.chk{display:flex;align-items:center;gap:9px;font-size:14px;color:var(--dim);margin-top:12px}
+label.chk input{width:19px;height:19px;accent-color:#1f6feb}
+.tip{font-size:12px;color:var(--dim);margin:14px 0 0;line-height:1.7}
+a{color:var(--acc)}
+#navWifi{display:none} #navSweep{display:none}
+</style>
+</head>
+<body>
+<div class="bar"><span class="dot" id="dot"></span><span id="st">正在检测连接方式…</span></div>
+<div class="box">
+<div class="pw"><b id="pw">1500</b><span>脉宽 µs</span></div>
+<div class="dir" id="dir">停</div>
+<div class="dirsw"><button id="dirFwd" class="seg on">前进</button><button id="dirRev" class="seg">后退</button></div>
+<input id="s" type="range" min="0" max="1000" value="0" step="1" disabled>
+<div class="scale"><span>停</span><span id="scaleEnd">全速正转</span></div>
+<div class="fine"><button id="btnMinus">− 5 µs</button><button id="btnPlus">+ 5 µs</button></div>
+<details class="progwrap" id="progWrap">
+<summary>节奏模式（按时间曲线自动跑）</summary>
+<div class="curvehead">
+<span>速度-时间 <span id="tlName">自定义</span></span>
+<span class="presets">
+<button class="p" data-tl="ramp">加速</button>
+<button class="p" data-tl="sprint">冲刺</button>
+<button class="p" data-tl="tap">点动</button>
+<button class="p" data-tl="sin">正弦</button>
+</span>
+</div>
+<svg id="tl" viewBox="0 0 300 104" preserveAspectRatio="none">
+<line class="grid" x1="0" y1="26" x2="300" y2="26"/>
+<line class="grid" x1="0" y1="52" x2="300" y2="52"/>
+<line class="grid" x1="0" y1="78" x2="300" y2="78"/>
+<line class="grid" x1="60" y1="0" x2="60" y2="104"/>
+<line class="grid" x1="120" y1="0" x2="120" y2="104"/>
+<line class="grid" x1="180" y1="0" x2="180" y2="104"/>
+<line class="grid" x1="240" y1="0" x2="240" y2="104"/>
+<path id="tlPath" class="line" d=""/>
+<line id="tlHead" class="head" x1="0" y1="0" x2="0" y2="104"/>
+<g id="tlPts"></g>
+</svg>
+<div class="progrow">
+<label class="chk"><input type="checkbox" id="progLoop"> 循环播放</label>
+<button id="btnPlay">开始</button>
+</div>
+</details><div id="bat" class="bat"></div>
+<label class="chk"><input type="checkbox" id="autoCenter" checked> 松手自动回中位（推荐）</label>
+</div>
+<button id="btnConn">连接蓝牙</button>
+<button id="btnStop" disabled>刹 车 停 车</button>
+<p class="tip" id="tip">
+选好方向，往右推就是加速；松手自动回停。<br>
+锁屏或切到别的 App，车会 <b>自动停车</b>（无指令即回中位）。<br>
+<a id="navWifi" href="/wifi">配置路由器 / 切换网络 →</a><br>
+<a id="navSweep" href="/sweep">自动扫描测试（诊断用，22 秒）→</a>
+</p>
+<button id="btnMode" style="display:none">切换固件模式</button>
+<script>
+'use strict';
+var VBAT_ENABLED=false;
+var US_MIN=1000, US_NEU=1500, US_MAX=2000;
+var POS_MAX=1000;
+var dir=1;
+var $=function(id){return document.getElementById(id);};
+var slider=$('s'), pwEl=$('pw'), dirEl=$('dir'), stEl=$('st'), dotEl=$('dot');
+var btnStop=$('btnStop'), btnConn=$('btnConn'), navWifi=$('navWifi'), navSweep=$('navSweep');
+var autoCenter=$('autoCenter'), btnMinus=$('btnMinus'), btnPlus=$('btnPlus'), batEl=$('bat');
+var dirFwd=$('dirFwd'), dirRev=$('dirRev'), scaleEnd=$('scaleEnd');
+var btnMode=document.getElementById('btnMode');
+var mode='probe';
+var targetUs=US_NEU, lastSent=-1, lastSentT=0;
+var ws=null, pumpTimer=null;
+var device=null, rxChar=null, txChar=null, bleConnected=false;
+var keepTimer=null;
+var BLE_SVC='6e400001-b5a3-f393-e0a9-e50e24dcca9e';
+var BLE_RX ='6e400002-b5a3-f393-e0a9-e50e24dcca9e';
+var BLE_TX ='6e400003-b5a3-f393-e0a9-e50e24dcca9e';
+function clampUs(u){ u=Math.round(u); return u<US_MIN?US_MIN:(u>US_MAX?US_MAX:u); }
+function posToUs(p){
+p=p<0?0:(p>POS_MAX?POS_MAX:p);
+return clampUs(US_NEU + dir * Math.round(p * 500 / POS_MAX));
+}
+function usToPos(u){ return Math.round(Math.abs(clampUs(u)-US_NEU) * POS_MAX / 500); }
+var CVW=300, CVH=104;
+function dirText(u){ return u>US_NEU+2?'正转':(u<US_NEU-2?'反转':'停'); }
+function paint(){
+pwEl.textContent=targetUs;
+var d=dirText(targetUs);
+dirEl.textContent=d;
+dirEl.className='dir'+(d==='正转'?' f':(d==='反转'?' r':''));
+}
+function setLink(k,t){
+dotEl.className='dot'+(k==='ok'?' ok':(k==='bad'?' bad':(k==='warn'?' warn':'')));
+stEl.textContent=t;
+}
+function setTarget(u,moveSlider){
+targetUs=clampUs(u);
+if(moveSlider!==false) slider.value=usToPos(targetUs);
+paint();
+}
+var TLMAX=10;
+function tlAutoScale(){
+var last=tlPts[tlPts.length-1][0];
+TLMAX=Math.max(1, Math.min(20, last*1.15));
+if(TLMAX<=last*1.02) TLMAX=last+0.4;
+}
+var tlPts=[[0,0],[1.2,0.85],[2.4,0.85],[3.2,0.35],[4,0]];
+var TLPRE={
+ramp:  [[0,0],[2,1],[4,1],[5,0]],
+sprint:[[0,0],[0.6,1],[1.2,0.15],[2,0]],
+tap:   [[0,0],[0.25,1],[0.35,0],[0.6,1],[0.7,0],[0.95,1],[1.05,0],[1.3,0]]
+};
+TLPRE.sin = makeSin(33, 4.8, 2);
+function makeSin(n, dur, cycles){
+var a=[];
+for(var i=0;i<n;i++){
+var tt=dur*i/(n-1);
+var v=0.15+0.85*(1-Math.cos(2*Math.PI*cycles*tt/dur))/2;
+a.push([+tt.toFixed(3), +v.toFixed(3)]);
+}
+return a;
+}
+var tlPreset='custom';
+var progPlaying=false, tlRaf=null, tlT0=0;
+var tlEl=document.getElementById('tl'), tlPath=document.getElementById('tlPath');
+var tlPtsG=document.getElementById('tlPts'), tlHead=document.getElementById('tlHead');
+var tlName=document.getElementById('tlName'), progLoopEl=document.getElementById('progLoop');
+var btnPlay=document.getElementById('btnPlay');
+function tlDraw(){
+var d='';
+for(var i=0;i<tlPts.length;i++){
+var x=tlPts[i][0]/TLMAX*CVW, y=CVH-tlPts[i][1]*CVH;
+d += (i?'L':'M') + x.toFixed(1) + ' ' + y.toFixed(1);
+}
+tlPath.setAttribute('d',d);
+tlPtsG.innerHTML='';
+tlPts.forEach(function(p,k){
+var c=document.createElementNS('http://www.w3.org/2000/svg','circle');
+c.setAttribute('class','pt');
+c.setAttribute('r', (k===0||k===tlPts.length-1)?4.5:5.5);
+c.setAttribute('cx',(p[0]/TLMAX*CVW).toFixed(1));
+c.setAttribute('cy',(CVH-p[1]*CVH).toFixed(1));
+c.dataset.k=k;
+tlPtsG.appendChild(c);
+});
+}
+function tlMarkPreset(name){
+document.querySelectorAll('#progWrap .p').forEach(function(b){
+b.className='p'+(b.dataset.tl===name?' on':'');
+});
+tlName.textContent={ramp:'加速',sprint:'冲刺',tap:'点动',sin:'正弦'}[name]||'自定义';
+}
+function tlSetPreset(name){
+if(!TLPRE[name]) return;
+tlPreset=name;
+tlPts=TLPRE[name].map(function(p){return p.slice();});
+tlAutoScale(); tlDraw(); tlMarkPreset(name); tlSave();
+}
+document.querySelectorAll('#progWrap .p').forEach(function(b){
+b.addEventListener('click',function(){ tlSetPreset(b.dataset.tl); });
+});
+(function(){
+var drag=-1;
+function local(ev){
+var r=tlEl.getBoundingClientRect();
+var cx=(ev.touches?ev.touches[0].clientX:ev.clientX)-r.left;
+var cy=(ev.touches?ev.touches[0].clientY:ev.clientY)-r.top;
+return [cx/r.width*CVW, 1-cy/r.height];
+}
+function pick(ev){
+var pos=local(ev), best=-1, bd=1e9;
+tlPts.forEach(function(p,k){
+var dx=(p[0]/TLMAX*CVW-pos[0]), dy=((p[1]*CVH)-(pos[1]*CVH));
+var d2=dx*dx+dy*dy;
+if(d2<bd){ bd=d2; best=k; }
+});
+return (bd<40*40)?best:-1;
+}
+function move(ev){
+if(drag<0) return;
+ev.preventDefault();
+var pos=local(ev);
+var lo=(drag>0)? tlPts[drag-1][0]+0.05 : 0;
+var hi=(drag<tlPts.length-1)? tlPts[drag+1][0]-0.05 : TLMAX;
+tlPts[drag][0]=Math.max(lo,Math.min(hi,pos[0]/CVW*TLMAX));
+tlPts[drag][1]=Math.max(0,Math.min(1,pos[1]));
+tlPreset='custom';
+tlDraw(); tlMarkPreset('custom'); tlSave();
+}
+function up(){ if(drag>=0){ drag=-1; tlAutoScale(); tlDraw(); } }
+tlEl.addEventListener('pointerdown',function(ev){
+drag=pick(ev);
+if(drag>=0){ ev.preventDefault(); tlEl.setPointerCapture(ev.pointerId); }
+});
+tlEl.addEventListener('pointermove',move);
+tlEl.addEventListener('pointerup',up);
+tlEl.addEventListener('pointercancel',up);
+})();
+function tlSave(){
+try{ localStorage.setItem('4wd_prog',JSON.stringify({preset:tlPreset,pts:tlPts})); }catch(e){}
+}
+function tlLoad(){
+try{
+var s=localStorage.getItem('4wd_prog');
+if(!s) return false;
+var o=JSON.parse(s);
+if(!o||!o.pts||o.pts.length<2) return false;
+tlPts=o.pts; tlPreset=o.preset||'custom';
+tlAutoScale(); tlDraw(); tlMarkPreset(tlPreset);
+return true;
+}catch(e){ return false; }
+}
+function progPayload(){
+return tlPts.map(function(p){
+return Math.round(p[0]*1000)+','+Math.round(US_NEU + dir * p[1]*500);
+}).join(';');
+}
+function progPlay(){
+if(tlPts.length<2) return;
+if(mode==='ble'){ setLink('warn','节奏模式需要 WiFi / WebSocket'); return; }
+var pts=progPayload();
+var loop=progLoopEl.checked?1:0;
+progPlaying=true;
+lastSent=-1;
+if(mode==='ws' && ws && ws.readyState===1){
+ws.send('P'+pts+';');
+ws.send('S'+(loop?'1':'0'));
+} else if(mode==='http'){
+fetch('/prog?p='+encodeURIComponent(pts)+'&loop='+loop,{cache:'no-store'}).catch(function(){});
+}
+btnPlay.textContent='停止'; btnPlay.classList.add('on');
+setLink('ok','节奏模式运行中');
+tlAnimate();
+}
+function progStop(){
+if(!progPlaying) return;
+progPlaying=false;
+if(mode==='ws' && ws && ws.readyState===1){ ws.send('X'); }
+else if(mode==='http'){ fetch('/halt',{cache:'no-store'}).catch(function(){}); }
+btnPlay.textContent='开始'; btnPlay.classList.remove('on');
+tlHead.style.opacity=0;
+if(tlRaf){ cancelAnimationFrame(tlRaf); tlRaf=null; }
+setLink(mode==='ws'?'ok':'warn', mode==='ws' ? '已连接 · WebSocket' : '⚠️ 慢速通道（WebSocket 未连上）');
+}
+function tlAnimate(){
+var dur=tlPts[tlPts.length-1][0]*1000;
+if(dur<=0){ return; }
+tlT0=performance.now();
+tlHead.style.opacity=1;
+var loop=progLoopEl.checked;
+function step(){
+if(!progPlaying) return;
+var el=performance.now()-tlT0;
+if(!loop && el>=dur){
+tlHead.style.opacity=0;
+progPlaying=false;
+btnPlay.textContent='开始'; btnPlay.classList.remove('on');
+setLink('ok', mode==='ws' ? '已连接 · WebSocket' : '已连接 · WiFi');
+return;
+}
+var frac=(el%dur)/dur;
+var x=(frac*CVW).toFixed(1);
+tlHead.setAttribute('x1',x); tlHead.setAttribute('x2',x);
+tlRaf=requestAnimationFrame(step);
+}
+tlRaf=requestAnimationFrame(step);
+}
+btnPlay.addEventListener('click',function(){ progPlaying?progStop():progPlay(); });
+function tx(v){
+if(mode==='ws' && ws && ws.readyState===1){
+try{ ws.send(String(v)); }catch(e){}
+} else if(mode==='http'){
+fetch('/cmd?us='+v,{cache:'no-store'})
+.then(function(r){ return r.json(); })
+.then(applyStatus)
+.catch(function(){ setLink('bad','与车断开，正在重试…'); });
+} else if(mode==='ble' && bleConnected && rxChar){
+var d=new TextEncoder().encode('U'+v);
+try{
+if(rxChar.properties&&rxChar.properties.writeWithoutResponse) rxChar.writeValueWithoutResponse(d);
+else rxChar.writeValue(d);
+}catch(e){}
+}
+}
+var lastInputT=0;
+function pump(){
+if(progPlaying) return;
+var now=Date.now();
+var changed=(targetUs!==lastSent);
+if(!changed && (now-lastSentT)<250) return;
+if(changed  && (now-lastSentT)<30)  return;
+if(targetUs===US_NEU && (now-lastInputT)>1500) return;
+lastSent=targetUs; lastSentT=now;
+tx(targetUs);
+}
+function startPump(){
+if(pumpTimer) clearInterval(pumpTimer);
+pumpTimer=setInterval(pump,15);
+}
+function applyStatus(j){
+if(!j) return;
+setLink(mode==='ws'?'ok':'warn', mode==='ws' ? '已连接 · WebSocket' : '⚠️ 慢速通道（WebSocket 未连上）');
+slider.disabled=false; btnStop.disabled=false;
+updateModeBtn();
+if(VBAT_ENABLED && typeof j.vbat==='number'){
+batEl.textContent = j.vbat>1.0 ? ('电池 '+j.vbat.toFixed(2)+' V') : '';
+}
+}
+var wsTries=0;
+function wsConnect(){
+var socket;
+try{ socket=new WebSocket('ws://'+location.hostname+':81/'); }
+catch(e){ wsGiveUp(); return; }
+ws=socket;
+var opened=false;
+socket.onopen=function(){
+opened=true; wsTries=0; mode='ws';
+setLink('ok','已连接 · WebSocket');
+slider.disabled=false; btnStop.disabled=false;
+startPump();
+};
+socket.onmessage=function(ev){ try{ applyStatus(JSON.parse(ev.data)); }catch(e){} };
+socket.onerror=function(){};
+socket.onclose=function(){
+if(opened){
+if(mode==='ws'){ mode='http'; startPump(); setLink('warn','WebSocket 断开，改用 HTTP'); }
+return;
+}
+wsTries++;
+if(wsTries<=3){ setTimeout(wsConnect,700); }
+else { wsGiveUp(); }
+};
+setTimeout(function(){ if(!opened){ try{ socket.close(); }catch(e){} } },2500);
+}
+function wsGiveUp(){
+if(mode!=='ws'){ enterHttp(); }
+}
+function enterHttp(){
+mode='http';
+setLink('warn','⚠️ 慢速通道（WebSocket 未连上）');
+slider.disabled=false; btnStop.disabled=false;
+updateModeBtn();
+startPump();
+}
+function enterBle(){
+mode='ble';
+btnConn.style.display='block';
+slider.disabled=true; btnStop.disabled=true;
+setLink('','未连接蓝牙');
+updateModeBtn();
+}
+function bleConnect(){
+if(!navigator.bluetooth){ setLink('bad','此浏览器不支持蓝牙'); return; }
+navigator.bluetooth.requestDevice({filters:[{namePrefix:'ESP32C3'}],optionalServices:[BLE_SVC]})
+.then(function(d){
+device=d;
+device.addEventListener('gattserverdisconnected',bleLost);
+setLink('warn','正在连接…');
+return device.gatt.connect();
+})
+.then(function(s){ return s.getPrimaryService(BLE_SVC); })
+.then(function(svc){
+return svc.getCharacteristic(BLE_RX).then(function(rx){
+rxChar=rx;
+return svc.getCharacteristic(BLE_TX).catch(function(){ return null; });
+});
+})
+.then(function(tx0){
+txChar=tx0;
+bleConnected=true;
+slider.disabled=false; btnStop.disabled=false;
+btnConn.textContent='断开连接'; btnConn.classList.add('on');
+slider.value=0; setTarget(US_NEU); lastSent=-1;
+setLink('ok','已连接 · 蓝牙');
+updateModeBtn();
+startPump();
+})
+.catch(function(e){
+if(e&&e.name==='NotFoundError'){ setLink('','已取消'); }
+else { setLink('bad','连接失败：'+(e&&e.message?e.message:e)); }
+bleCleanup();
+});
+}
+function bleCleanup(){
+bleConnected=false; rxChar=null; txChar=null;
+btnConn.textContent='连接蓝牙'; btnConn.classList.remove('on');
+}
+function bleLost(){
+bleCleanup();
+updateModeBtn();
+slider.disabled=true; btnStop.disabled=true;
+slider.value=0; setTarget(US_NEU); lastSent=-1;
+setLink('bad','蓝牙已断开');
+}
+function setDir(d){
+lastInputT=Date.now();
+if(dir===d) return;
+dir=d;
+dirFwd.className='seg'+(d>0?' on':'');
+dirRev.className='seg'+(d<0?' on rev':'');
+scaleEnd.textContent = d>0 ? '全速正转' : '全速反转';
+slider.className = d<0 ? 'rev' : '';
+setTarget(posToUs(+slider.value));
+lastSent=-1; pump();
+}
+dirFwd.addEventListener('click',function(){ setDir(1); });
+dirRev.addEventListener('click',function(){ setDir(-1); });
+slider.addEventListener('input',function(){
+lastInputT=Date.now();
+if(progPlaying) progStop();
+setTarget(posToUs(+slider.value));
+pump();
+});
+function bindHold(btn,delta){
+var t=null,r=null;
+function stop(){ if(t){clearInterval(t);t=null;} if(r){clearTimeout(r);r=null;} }
+btn.addEventListener('pointerdown',function(e){
+e.preventDefault();
+lastInputT=Date.now();
+setTarget(targetUs+delta); lastSent=-1; pump();
+r=setTimeout(function(){
+t=setInterval(function(){ setTarget(targetUs+delta); lastSent=-1; pump(); },60);
+},350);
+});
+['pointerup','pointerleave','pointercancel','touchend'].forEach(function(ev){ btn.addEventListener(ev,stop); });
+}
+bindHold(btnMinus,-5);
+bindHold(btnPlus,5);
+function toNeutral(){
+lastInputT=0;
+slider.value=0;
+setTarget(US_NEU);
+lastSent=-1; pump();
+}
+['pointerup','pointercancel','touchend'].forEach(function(ev){
+slider.addEventListener(ev,function(){ if(autoCenter.checked) toNeutral(); });
+});
+btnStop.addEventListener('click',toNeutral);
+btnConn.addEventListener('click',function(){
+if(!bleConnected) bleConnect();
+else { try{ device.gatt.disconnect(); }catch(e){} bleLost(); }
+});
+window.addEventListener('pagehide',function(){
+try{ if(mode==='http') navigator.sendBeacon('/stop'); }catch(e){}
+});
+function bleRaw(s){
+if(!(mode==='ble' && bleConnected && rxChar)) return;
+var d=new TextEncoder().encode(s);
+try{
+if(rxChar.properties&&rxChar.properties.writeWithoutResponse) rxChar.writeValueWithoutResponse(d);
+else rxChar.writeValue(d);
+}catch(e){}
+}
+function updateModeBtn(){
+if(!btnMode) return;
+if(mode==='ws' || mode==='http'){
+btnMode.style.display='block';
+btnMode.textContent='切换到蓝牙版固件（会重启）';
+} else if(mode==='ble' && bleConnected){
+btnMode.style.display='block';
+btnMode.textContent='切换到 WiFi 版固件（会重启）';
+} else {
+btnMode.style.display='none';
+}
+}
+if(btnMode) btnMode.addEventListener('click',function(){
+if(btnMode.disabled) return;
+if(mode==='ws' || mode==='http'){
+if(!confirm('切换到蓝牙版？\n板子会重启，WiFi 会断开，之后要用 Bluefy 连蓝牙。')) return;
+btnMode.disabled=true; btnMode.textContent='切换中，请等 8 秒…';
+setLink('warn','正在切换到蓝牙版…');
+fetch('/mode?to=1',{cache:'no-store'}).catch(function(){});
+} else if(mode==='ble' && bleConnected){
+if(!confirm('切换到 WiFi 版？\n板子会重启，蓝牙会断开，之后要用浏览器打开它的 IP。')) return;
+btnMode.disabled=true; btnMode.textContent='切换中，请等 12 秒…';
+setLink('warn','正在切换到 WiFi 版…');
+bleRaw('W');
+setTimeout(function(){ bleRaw('W'); },400);
+}
+});
+if(!tlLoad()){ tlAutoScale(); tlDraw(); tlMarkPreset(tlPreset); }
+setTarget(US_NEU);
+function boot(){
+fetch('/status',{cache:'no-store'})
+.then(function(r){ return r.ok ? r.json() : null; })
+.then(function(j){
+if(j && typeof j.pw==='number'){
+slider.disabled=false; btnStop.disabled=false;
+setLink('warn','正在连接…');
+mode='http'; startPump(); wsConnect();
+return;
+}
+if(navigator.bluetooth){ enterBle(); return; }
+mode='none';
+btnConn.style.display='none';
+setLink('bad','无法控制：请用 ESP 热点打开，或用 Bluefy');
+})
+.catch(function(){
+if(navigator.bluetooth){ enterBle(); return; }
+mode='none';
+setLink('bad','无法控制：请用 ESP 热点打开，或用 Bluefy');
+});
+}
+boot();
+</script>
+</body>
+</html>
