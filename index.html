@@ -433,12 +433,31 @@ bleRaw('U'+us);
 targetUs=us; paint();
 },45);
 }
+var wakeLock=null;
+function keepAwake(on){
+try{
+if(on){
+if(!('wakeLock' in navigator) || wakeLock) return;
+navigator.wakeLock.request('screen').then(function(w){
+wakeLock=w;
+w.addEventListener('release',function(){ wakeLock=null; });
+}).catch(function(){});
+} else if(wakeLock){
+wakeLock.release().catch(function(){});
+wakeLock=null;
+}
+}catch(e){}
+}
+document.addEventListener('visibilitychange',function(){
+if(document.visibilityState==='visible' && progPlaying) keepAwake(true);
+});
 function progPlay(){
 if(tlPts.length<2) return;
 var loop=progLoopEl.checked?1:0;
 if(mode==='ble'){
 if(!bleConnected){ setLink('bad','请先点「连接蓝牙」'); return; }
 progPlaying=true; lastSent=-1;
+keepAwake(true);
 bleProgStart(loop);
 btnPlay.textContent='停止'; btnPlay.classList.add('on');
 setLink('ok','节奏模式运行中（蓝牙）');
@@ -448,6 +467,7 @@ return;
 var pts=progPayload();
 progPlaying=true;
 lastSent=-1;
+keepAwake(true);
 if(mode==='ws' && ws && ws.readyState===1){
 ws.send('P'+pts+';');
 ws.send('S'+(loop?'1':'0'));
@@ -461,6 +481,7 @@ tlAnimate();
 function progStop(){
 if(!progPlaying) return;
 progPlaying=false;
+keepAwake(false);
 bleProgStop();
 if(mode==='ws' && ws && ws.readyState===1){ ws.send('X'); }
 else if(mode==='http'){ fetch('/halt',{cache:'no-store'}).catch(function(){}); }
