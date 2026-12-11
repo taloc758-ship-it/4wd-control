@@ -390,11 +390,62 @@ return tlPts.map(function(p){
 return Math.round(p[0]*1000)+','+Math.round(US_NEU + dir * p[1]*500);
 }).join(';');
 }
+var bleProgTimer=null, bleProgT0=0, bleProgDur=0, bleProgLoop=false;
+function tlSample(ts){
+var n=tlPts.length;
+if(!n) return 0;
+if(ts<=tlPts[0][0]) return tlPts[0][1];
+for(var i=1;i<n;i++){
+if(ts<=tlPts[i][0]){
+var a=tlPts[i-1], b=tlPts[i], span=b[0]-a[0];
+if(span<=0) return b[1];
+return a[1]+(b[1]-a[1])*((ts-a[0])/span);
+}
+}
+return tlPts[n-1][1];
+}
+function bleProgStop(){
+if(bleProgTimer){ clearInterval(bleProgTimer); bleProgTimer=null; }
+if(mode==='ble' && bleConnected){ bleRaw('U'+US_NEU); }
+targetUs=US_NEU; lastSent=-1; paint();
+}
+function bleProgStart(loop){
+bleProgStop();
+bleProgDur=tlPts[tlPts.length-1][0];
+if(bleProgDur<=0) return;
+bleProgLoop=!!loop;
+bleProgT0=performance.now();
+bleProgTimer=setInterval(function(){
+if(!progPlaying || mode!=='ble' || !bleConnected){ bleProgStop(); return; }
+var el=(performance.now()-bleProgT0)/1000;
+if(!bleProgLoop && el>=bleProgDur){
+progPlaying=false;
+btnPlay.textContent='开始'; btnPlay.classList.remove('on');
+tlHead.style.opacity=0;
+if(tlRaf){ cancelAnimationFrame(tlRaf); tlRaf=null; }
+bleProgStop();
+setLink('ok','已连接 · 蓝牙');
+return;
+}
+var ts=bleProgLoop ? (el%bleProgDur) : el;
+var us=Math.round(US_NEU + dir*tlSample(ts)*500);
+bleRaw('U'+us);
+targetUs=us; paint();
+},45);
+}
 function progPlay(){
 if(tlPts.length<2) return;
-if(mode==='ble'){ setLink('warn','节奏模式需要 WiFi / WebSocket'); return; }
-var pts=progPayload();
 var loop=progLoopEl.checked?1:0;
+if(mode==='ble'){
+if(!bleConnected){ setLink('bad','请先点「连接蓝牙」'); return; }
+progPlaying=true; lastSent=-1;
+bleProgStart(loop);
+btnPlay.textContent='停止'; btnPlay.classList.add('on');
+setLink('ok','节奏模式运行中（蓝牙）');
+tlAnimate();
+return;
+}
+var pts=progPayload();
 progPlaying=true;
 lastSent=-1;
 if(mode==='ws' && ws && ws.readyState===1){
@@ -410,13 +461,17 @@ tlAnimate();
 function progStop(){
 if(!progPlaying) return;
 progPlaying=false;
+bleProgStop();
 if(mode==='ws' && ws && ws.readyState===1){ ws.send('X'); }
 else if(mode==='http'){ fetch('/halt',{cache:'no-store'}).catch(function(){}); }
 btnPlay.textContent='开始'; btnPlay.classList.remove('on');
 tlHead.style.opacity=0;
 if(tlRaf){ cancelAnimationFrame(tlRaf); tlRaf=null; }
+if(mode==='ble'){
+setLink(bleConnected?'ok':'bad', bleConnected?'已连接 · 蓝牙':'蓝牙已断开');
+} else {
 setLink(mode==='ws'?'ok':'warn', mode==='ws' ? '已连接 · WebSocket' : '⚠️ 慢速通道（WebSocket 未连上）');
-showSignal(j);
+}
 }
 function tlAnimate(){
 var dur=tlPts[tlPts.length-1][0]*1000;
@@ -481,7 +536,7 @@ if(r>=-85) return '很差';
 return '极差';
 }
 function showSignal(j){
-if(!sigEl) return;
+if(!sigEl || !j) return;
 if(typeof j.aprssi==='number' && j.aprssi!==127 && j.aprssi!==0){
 sigEl.textContent='📶 手机→车 '+j.aprssi+' dBm（'+sigQuality(j.aprssi)+'）';
 } else if(typeof j.rssi==='number' && j.rssi!==0){
@@ -579,6 +634,7 @@ bleConnected=false; rxChar=null; txChar=null;
 btnConn.textContent='连接蓝牙'; btnConn.classList.remove('on');
 }
 function bleLost(){
+progPlaying=false; bleProgStop();
 bleCleanup();
 updateModeBtn();
 slider.disabled=true; btnStop.disabled=true;
