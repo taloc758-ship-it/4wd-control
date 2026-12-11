@@ -523,10 +523,14 @@ function updateModeBtn(){
 if(!btnMode) return;
 if(mode==='ws' || mode==='http'){
 btnMode.style.display='block';
+btnMode.disabled=false;
 btnMode.textContent='切换到蓝牙版固件（会重启）';
-} else if(mode==='ble' && bleConnected){
+} else if(mode==='ble'){
 btnMode.style.display='block';
-btnMode.textContent='切换到 WiFi 版固件（会重启）';
+btnMode.disabled=!bleConnected;
+btnMode.textContent = bleConnected
+? '切换到 WiFi 版固件（会重启）'
+: '切换到 WiFi 版固件（需先点上面「连接蓝牙」）';
 } else {
 btnMode.style.display='none';
 }
