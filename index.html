@@ -184,6 +184,7 @@ stroke-dasharray="0 100"/>
 <summary>⚙ 设置与诊断</summary>
 <div class="panelbody">
 <label class="chk"><input type="checkbox" id="autoCenter" checked> 松手自动回中位</label>
+<label class="chk"><input type="checkbox" id="holdChk" checked> 断流保持油门（不回中位）</label>
 <div id="bat" class="bat"></div>
 <details class="progwrap" id="progWrap">
 <summary>▶ 节奏模式（按时间自动跑）</summary>
@@ -232,6 +233,7 @@ var autoCenter=$('autoCenter'), btnMinus=$('btnMinus'), btnPlus=$('btnPlus'), ba
 var dirFwd=$('dirFwd'), dirRev=$('dirRev'), scaleEnd=$('scaleEnd');
 var btnMode=document.getElementById('btnMode');
 var pwUsEl=document.getElementById('pwUs');
+var holdChk=document.getElementById('holdChk');
 var gaugeEl=document.getElementById('gauge'),gaugeArc=document.getElementById('gaugeArc'),gaugeNeedle=document.getElementById('gaugeNeedle');
 var sigEl=document.getElementById('sig');
 var mode='probe';
@@ -425,6 +427,7 @@ tlHead.style.opacity=0;
 if(tlRaf){ cancelAnimationFrame(tlRaf); tlRaf=null; }
 bleProgStop();
 setLink('ok','已连接 · 蓝牙');
+if(mode==='ble') bleRaw('H');
 return;
 }
 var ts=bleProgLoop ? (el%bleProgDur) : el;
@@ -451,6 +454,15 @@ wakeLock=null;
 document.addEventListener('visibilitychange',function(){
 if(document.visibilityState==='visible' && progPlaying) keepAwake(true);
 });
+function sendHold(on){
+var n = on ? 1 : 0;
+if(mode==='ws' && ws && ws.readyState===1){ try{ ws.send('H'+n); }catch(e){} }
+else if(mode==='http'){
+fetch('/cfg?hold='+n,{cache:'no-store'}).then(function(r){return r.json();}).then(applyStatus).catch(function(){});
+}
+else if(mode==='ble'){ bleRaw('H'+n); }
+}
+if(holdChk) holdChk.addEventListener('change',function(){ sendHold(holdChk.checked); });
 function progPlay(){
 if(tlPts.length<2) return;
 var loop=progLoopEl.checked?1:0;
@@ -569,6 +581,7 @@ sigEl.textContent='';
 if(!j) return;
 setLink(mode==='ws'?'ok':'warn', mode==='ws' ? '已连接 · WebSocket' : '⚠️ 慢速通道（WebSocket 未连上）');
 showSignal(j);
+if(holdChk && typeof j.hold==='number') holdChk.checked=!!j.hold;
 slider.disabled=false; btnStop.disabled=false;
 updateModeBtn();
 if(VBAT_ENABLED && typeof j.vbat==='number'){
@@ -636,11 +649,22 @@ return svc.getCharacteristic(BLE_TX).catch(function(){ return null; });
 })
 .then(function(tx0){
 txChar=tx0;
+if(txChar && txChar.startNotifications){
+txChar.startNotifications().then(function(){
+txChar.addEventListener('characteristicvaluechanged',function(e){
+var sv = new TextDecoder().decode(e.target.value);
+var mm = /HOLD=(\d)/.exec(sv);
+if(mm && holdChk) holdChk.checked = (mm[1]==='1');
+});
+}).catch(function(){});
+}
 bleConnected=true;
 slider.disabled=false; btnStop.disabled=false;
 btnConn.textContent='断开连接'; btnConn.classList.add('on');
 slider.value=0; setTarget(US_NEU); lastSent=-1;
 setLink('ok','已连接 · 蓝牙');
+if(mode==='ble') bleRaw('H');
+bleRaw('H');
 updateModeBtn();
 startPump();
 })
