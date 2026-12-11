@@ -59,6 +59,7 @@ background:#238636;border:1px solid #238636;color:#fff}
 #tl .pt{fill:#d29922;stroke:#0d1117;stroke-width:2.5;cursor:grab}
 #tl .head{stroke:#e6edf3;stroke-width:1.5;opacity:0}  #btnMode{width:100%;margin-top:14px;padding:12px;font:600 13px/1 inherit;border-radius:9px;
 background:#21262d;border:1px solid #30363d;color:#8b949e}
+.sig{font-size:12px;color:var(--dim);text-align:right;margin:-6px 4px 8px;min-height:16px}
 .bat{font-size:13px;color:var(--dim);text-align:center;margin-top:12px}
 .scale{position:relative;display:flex;justify-content:space-between;font-size:11px;color:var(--dim);padding:0 4px}
 button{width:100%;margin-top:16px;padding:20px;font:600 19px/1 inherit;color:#fff;
@@ -77,6 +78,7 @@ a{color:var(--acc)}
 </head>
 <body>
 <div class="bar"><span class="dot" id="dot"></span><span id="st">正在检测连接方式…</span></div>
+<div id="sig" class="sig"></div>
 <div class="box">
 <div class="pw"><b id="pw">1500</b><span>脉宽 µs</span></div>
 <div class="dir" id="dir">停</div>
@@ -135,6 +137,7 @@ var btnStop=$('btnStop'), btnConn=$('btnConn'), navWifi=$('navWifi'), navSweep=$
 var autoCenter=$('autoCenter'), btnMinus=$('btnMinus'), btnPlus=$('btnPlus'), batEl=$('bat');
 var dirFwd=$('dirFwd'), dirRev=$('dirRev'), scaleEnd=$('scaleEnd');
 var btnMode=document.getElementById('btnMode');
+var sigEl=document.getElementById('sig');
 var mode='probe';
 var targetUs=US_NEU, lastSent=-1, lastSentT=0;
 var ws=null, pumpTimer=null;
@@ -309,6 +312,7 @@ btnPlay.textContent='开始'; btnPlay.classList.remove('on');
 tlHead.style.opacity=0;
 if(tlRaf){ cancelAnimationFrame(tlRaf); tlRaf=null; }
 setLink(mode==='ws'?'ok':'warn', mode==='ws' ? '已连接 · WebSocket' : '⚠️ 慢速通道（WebSocket 未连上）');
+showSignal(j);
 }
 function tlAnimate(){
 var dur=tlPts[tlPts.length-1][0]*1000;
@@ -365,9 +369,26 @@ function startPump(){
 if(pumpTimer) clearInterval(pumpTimer);
 pumpTimer=setInterval(pump,15);
 }
-function applyStatus(j){
+function sigQuality(r){
+if(r>=-60) return '很好';
+if(r>=-70) return '良好';
+if(r>=-78) return '偏弱';
+if(r>=-85) return '很差';
+return '极差';
+}
+function showSignal(j){
+if(!sigEl) return;
+if(typeof j.aprssi==='number' && j.aprssi!==127 && j.aprssi!==0){
+sigEl.textContent='📶 手机→车 '+j.aprssi+' dBm（'+sigQuality(j.aprssi)+'）';
+} else if(typeof j.rssi==='number' && j.rssi!==0){
+sigEl.textContent='📶 车→路由器 '+j.rssi+' dBm（'+sigQuality(j.rssi)+'）';
+} else {
+sigEl.textContent='';
+}
+}function applyStatus(j){
 if(!j) return;
 setLink(mode==='ws'?'ok':'warn', mode==='ws' ? '已连接 · WebSocket' : '⚠️ 慢速通道（WebSocket 未连上）');
+showSignal(j);
 slider.disabled=false; btnStop.disabled=false;
 updateModeBtn();
 if(VBAT_ENABLED && typeof j.vbat==='number'){
