@@ -7,87 +7,151 @@
 <meta name="theme-color" content="#0d1117">
 <title>四驱车</title>
 <style>
-:root{ --bg:#0d1117; --panel:#161b22; --line:#30363d; --txt:#e6edf3; --dim:#8b949e;
---ok:#3fb950; --warn:#d29922; --bad:#f85149; --acc:#58a6ff; }
+:root{
+--bg:#0b0f14; --card:#141a23; --card2:#0f151d; --line:#1e2732;
+--txt:#e9eef6; --dim:#7b8798; --faint:#4a5566;
+--ok:#22c55e; --warn:#f59e0b; --bad:#ef4444; --acc:#3b82f6;
+}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{max-width:100%;overflow-x:hidden}
-body{margin:0;background:var(--bg);color:var(--txt);
-font:16px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;
-padding:16px;user-select:none;-webkit-user-select:none;-webkit-text-size-adjust:100%}
-.bar{display:flex;align-items:center;gap:9px;font-size:14px;color:var(--dim)}
-.dot{width:10px;height:10px;border-radius:50%;background:var(--dim);flex:0 0 auto}
-.dot.ok{background:var(--ok);box-shadow:0 0 8px var(--ok)}
-.dot.bad{background:var(--bad)}
-.dot.warn{background:var(--warn)}
-.box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:12px}
-.pw{text-align:center}
-.pw b{font-size:52px;font-variant-numeric:tabular-nums;line-height:1.1;display:block}
-.pw span{font-size:12px;color:var(--dim);letter-spacing:1px}
-.dir{text-align:center;font-size:19px;font-weight:600;margin:4px 0 10px;color:var(--dim)}
-.dir.f{color:var(--ok)}.dir.r{color:var(--acc)}
-input[type=range]{-webkit-appearance:none;width:100%;height:64px;background:transparent;margin:6px 0 0}
-input[type=range]::-webkit-slider-runnable-track{height:64px;border-radius:14px;border:1px solid var(--line);
-background:linear-gradient(90deg,#21262d 0%,#3fb95055 100%)}
-input[type=range].rev::-webkit-slider-runnable-track{
-background:linear-gradient(90deg,#21262d 0%,#da363355 100%)}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:70px;height:70px;
-border-radius:50%;background:linear-gradient(180deg,#e6edf3,#8b949e);
-border:2px solid #0d1117;margin-top:-4px;box-shadow:0 3px 14px #000a}
-input[type=range]:disabled::-webkit-slider-thumb{background:#30363d}
-.dirsw{display:flex;gap:8px;margin:14px 0 2px}
-.dirsw .seg{flex:1 1 0;min-width:0;margin:0;padding:13px 0;font:600 15px/1 inherit;
-background:#21262d;border:1px solid #30363d;color:#8b949e;border-radius:10px}
-.dirsw .seg.on{background:#1f6feb;border-color:#1f6feb;color:#fff}
-.dirsw .seg.on.rev{background:#da3633;border-color:#da3633}
-.fine{display:flex;gap:10px;margin-top:12px}
-.fine button{flex:1 1 0;min-width:0;width:auto;margin:0;padding:16px;font:600 17px/1 inherit;background:#21262d}
-.curvehead{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--dim);margin-bottom:4px}
-.curvehead .presets{display:flex;gap:6px}
-.curvehead .p{width:auto;margin:0;padding:5px 9px;font:600 12px/1 inherit;border-radius:8px;
-background:#21262d;border:1px solid #30363d;color:#8b949e}
-.curvehead .p.on{background:#1f6feb;border-color:#1f6feb;color:#fff}
-.progwrap summary{font-size:13px;color:var(--dim);cursor:pointer;outline:none}
-.progwrap[open] summary{margin-bottom:6px}
-.progrow{display:flex;gap:8px;align-items:center;margin-top:8px}
-.progrow .chk{margin:0;flex:1;font-size:13px}
-#btnPlay{width:auto;margin:0;padding:10px 18px;font:600 14px/1 inherit;border-radius:9px;
-background:#238636;border:1px solid #238636;color:#fff}
-#btnPlay.on{background:#b62324;border-color:#b62324}
-#tl{width:100%;height:104px;display:block;touch-action:none;overflow:visible}
-#tl .grid{stroke:#1b2028;stroke-width:1}
-#tl .line{stroke:#d29922;stroke-width:2.5;fill:none;stroke-linejoin:round}
-#tl .pt{fill:#d29922;stroke:#0d1117;stroke-width:2.5;cursor:grab}
-#tl .head{stroke:#e6edf3;stroke-width:1.5;opacity:0}  #btnMode{width:100%;margin-top:14px;padding:12px;font:600 13px/1 inherit;border-radius:9px;
-background:#21262d;border:1px solid #30363d;color:#8b949e}
-.sig{font-size:12px;color:var(--dim);text-align:right;margin:-6px 4px 8px;min-height:16px}
-.bat{font-size:13px;color:var(--dim);text-align:center;margin-top:12px}
-.scale{position:relative;display:flex;justify-content:space-between;font-size:11px;color:var(--dim);padding:0 4px}
-button{width:100%;margin-top:16px;padding:20px;font:600 19px/1 inherit;color:#fff;
-border:1px solid var(--line);border-radius:12px;background:#21262d;-webkit-appearance:none}
+body{margin:0;min-height:100vh;
+background:radial-gradient(120% 80% at 50% 0%,#141c28 0%,var(--bg) 62%);
+color:var(--txt);font:16px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC",system-ui,sans-serif;
+padding:14px 14px 30px;user-select:none;-webkit-user-select:none;-webkit-text-size-adjust:100%}
+.wrap{max-width:520px;margin:0 auto}
+/* 顶栏 */
+.topbar{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--dim);padding:2px 4px 12px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--faint);flex:0 0 auto;transition:.2s}
+.dot.ok{background:var(--ok);box-shadow:0 0 10px #22c55e99}
+.dot.bad{background:var(--bad);box-shadow:0 0 10px #ef444499}
+.dot.warn{background:var(--warn);box-shadow:0 0 10px #f59e0b99}
+#sig{margin-left:auto;font-size:12px;color:var(--faint);white-space:nowrap}
+/* 卡片 */
+.card{background:linear-gradient(180deg,var(--card),var(--card2));border:1px solid var(--line);
+border-radius:16px;padding:16px;margin-bottom:12px}
+/* 方向开关 */
+.segrow{display:flex;gap:8px;background:#0a1017;border:1px solid var(--line);border-radius:13px;padding:4px}
+.seg{flex:1;margin:0;padding:11px 0;border:0;border-radius:9px;background:transparent;color:var(--dim);
+font:600 15px/1 inherit;transition:.15s;box-shadow:none}
+.seg.on{background:var(--acc);color:#fff;box-shadow:0 2px 14px #3b82f644}
+.seg.on.rev{background:var(--bad);box-shadow:0 2px 14px #ef444444}
+/* 大数字 */
+.readout{text-align:center;padding:16px 0 4px}
+.big{display:flex;align-items:baseline;justify-content:center;gap:3px;line-height:1}
+.big b{font-size:66px;font-weight:700;letter-spacing:-2px;font-variant-numeric:tabular-nums}
+.big i{font-size:22px;font-style:normal;color:var(--dim);font-weight:600}
+.sub{margin-top:8px;font-size:13px;color:var(--dim);display:flex;gap:12px;justify-content:center}
+.sub .us{color:var(--faint);font-variant-numeric:tabular-nums}
+.dir{font-weight:600}
+.dir.f{color:var(--ok)}
+.dir.r{color:var(--bad)}
+/* 滑块 */
+#s{-webkit-appearance:none;width:100%;height:46px;background:transparent;margin:10px 0 0}
+#s{--p:0%}
+#s::-webkit-slider-runnable-track{height:46px;border-radius:12px;border:1px solid var(--line);
+background:linear-gradient(90deg,#22c55e70 0%,#22c55e70 var(--p),#151d27 var(--p),#151d27 100%);
+transition:background .05s linear}
+#s.rev::-webkit-slider-runnable-track{background:linear-gradient(90deg,#ef444470 0%,#ef444470 var(--p),#151d27 var(--p),#151d27 100%)}
+#s::-webkit-slider-thumb{-webkit-appearance:none;width:52px;height:52px;border-radius:50%;
+background:linear-gradient(180deg,#f2f7ff,#b6c4d6);border:2px solid #0a1017;margin-top:-4px;
+box-shadow:0 4px 18px #000a}
+#s:disabled::-webkit-slider-thumb{background:#2a3442}
+.scale{display:flex;justify-content:space-between;font-size:11px;color:var(--faint);padding:2px 6px 0}
+/* 微调 */
+.trim{display:flex;align-items:center;gap:10px;margin-top:16px}
+.trimbtn{width:58px;flex:0 0 auto;margin:0;padding:15px 0;border:1px solid var(--line);border-radius:13px;
+background:#1a2330;color:var(--txt);font:600 21px/1 inherit}
+.trimbtn:active{background:#22303f}
+.trimlbl{flex:1;text-align:center;font-size:12px;color:var(--faint)}
+/* 主操作 */
+.actions{display:flex;gap:10px;margin-bottom:12px}
+.brake{flex:1.7;margin:0;padding:21px 0;border:0;border-radius:15px;
+background:linear-gradient(180deg,#ef4444,#c31c1c);color:#fff;font:700 19px/1 inherit;
+box-shadow:0 8px 24px #ef444433;letter-spacing:2px}
+.brake:disabled{background:#1c2430;color:var(--faint);box-shadow:none}
+.conn{flex:1;margin:0;padding:21px 0;border:0;border-radius:15px;background:var(--acc);color:#fff;
+font:600 15px/1 inherit}
+.conn.on{background:#16a34a}
+/* 通用按钮 */
+button{width:100%;margin:0;padding:16px;font:600 16px/1 inherit;color:#fff;border:1px solid var(--line);
+border-radius:12px;background:#1a2330;-webkit-appearance:none}
 button:active{transform:scale(.985)}
-button:disabled{opacity:.45}
-#btnConn{background:#1f6feb;border-color:#1f6feb}
-#btnConn.on{background:#238636;border-color:#238636}
-#btnStop{background:#b62324;border-color:#b62324}
-label.chk{display:flex;align-items:center;gap:9px;font-size:14px;color:var(--dim);margin-top:12px}
-label.chk input{width:19px;height:19px;accent-color:#1f6feb}
-.tip{font-size:12px;color:var(--dim);margin:14px 0 0;line-height:1.7}
-a{color:var(--acc)}
-#navWifi{display:none} #navSweep{display:none}
-</style>
+button:disabled{opacity:.4}
+/* 折叠面板 */
+.panel{background:linear-gradient(180deg,var(--card),var(--card2));border:1px solid var(--line);
+border-radius:16px;overflow:hidden;margin-bottom:12px}
+.panel>summary{list-style:none;cursor:pointer;padding:15px 16px;font-size:14px;color:var(--dim);
+display:flex;align-items:center;gap:8px}
+.panel>summary::-webkit-details-marker{display:none}
+.panel>summary:after{content:'▾';margin-left:auto;color:var(--faint);transition:.2s}
+.panel[open]>summary:after{transform:rotate(180deg)}
+.panelbody{padding:0 16px 14px}
+.chk{display:flex;align-items:center;gap:9px;font-size:14px;color:var(--dim);margin:12px 0}
+.chk input{width:18px;height:18px;accent-color:var(--acc);margin:0}
+.bat{font-size:12px;color:var(--faint);text-align:center;margin-top:8px}
+a{color:var(--acc);text-decoration:none;font-size:13px;display:block;padding:10px 0}
+/* 节奏模式 */
+.progwrap{margin-top:10px;border-top:1px solid var(--line);padding-top:6px}
+.progwrap>summary{list-style:none;cursor:pointer;font-size:13px;color:var(--dim);padding:8px 0}
+.progwrap>summary::-webkit-details-marker{display:none}
+.curvehead{display:flex;justify-content:space-between;align-items:center;font-size:12px;
+color:var(--faint);margin:6px 0 8px}
+.curvehead .presets{display:flex;gap:6px}
+.curvehead .p{width:auto;margin:0;padding:6px 10px;font:600 12px/1 inherit;border-radius:8px;
+background:#1a2330;border:1px solid var(--line);color:var(--dim)}
+.curvehead .p.on{background:var(--acc);border-color:var(--acc);color:#fff}
+#tl{width:100%;height:104px;display:block;touch-action:none;overflow:visible;background:#0a1017;
+border:1px solid var(--line);border-radius:12px}
+#tl .grid{stroke:#182230;stroke-width:1}
+#tl .line{stroke:#f59e0b;stroke-width:2.5;fill:none;stroke-linejoin:round}
+#tl .pt{fill:#f59e0b;stroke:#0b0f14;stroke-width:2.5}
+#tl .head{stroke:#e9eef6;stroke-width:1.5;opacity:0}
+.progrow{display:flex;gap:10px;align-items:center;margin-top:12px}
+.progrow .chk{margin:0;flex:1}
+#btnPlay{width:auto;margin:0;padding:12px 22px;font:600 14px/1 inherit;border-radius:11px;
+background:#16a34a;border:0;color:#fff}
+#btnPlay.on{background:var(--bad)}
+#btnMode{width:100%;margin-top:2px;padding:13px;font:600 13px/1 inherit;border-radius:12px;
+background:transparent;border:1px solid var(--line);color:var(--faint)}</style>
 </head>
 <body>
-<div class="bar"><span class="dot" id="dot"></span><span id="st">正在检测连接方式…</span></div>
-<div id="sig" class="sig"></div>
-<div class="box">
-<div class="pw"><b id="pw">1500</b><span>脉宽 µs</span></div>
-<div class="dir" id="dir">停</div>
-<div class="dirsw"><button id="dirFwd" class="seg on">前进</button><button id="dirRev" class="seg">后退</button></div>
+<div class="wrap">
+<div class="topbar">
+<span class="dot" id="dot"></span>
+<span id="st">正在检测连接方式…</span>
+<span id="sig"></span>
+</div>
+<div class="card">
+<div class="segrow">
+<button id="dirFwd" class="seg on">前进</button>
+<button id="dirRev" class="seg">后退</button>
+</div>
+<div class="readout">
+<div class="big"><b id="pw">0</b><i>%</i></div>
+<div class="sub">
+<span class="dir" id="dir">停</span>
+<span class="us" id="pwUs">1500 µs</span>
+</div>
+</div>
 <input id="s" type="range" min="0" max="1000" value="0" step="1" disabled>
 <div class="scale"><span>停</span><span id="scaleEnd">全速正转</span></div>
-<div class="fine"><button id="btnMinus">− 5 µs</button><button id="btnPlus">+ 5 µs</button></div>
+<div class="trim">
+<button id="btnMinus" class="trimbtn">−</button>
+<span class="trimlbl">微调 5 µs</span>
+<button id="btnPlus" class="trimbtn">+</button>
+</div>
+</div>
+<div class="actions">
+<button id="btnStop" class="brake" disabled>刹 车</button>
+<button id="btnConn" class="conn">连接蓝牙</button>
+</div>
+<details class="panel">
+<summary>⚙ 设置与诊断</summary>
+<div class="panelbody">
+<label class="chk"><input type="checkbox" id="autoCenter" checked> 松手自动回中位</label>
+<div id="bat" class="bat"></div>
 <details class="progwrap" id="progWrap">
-<summary>节奏模式（按时间曲线自动跑）</summary>
+<summary>▶ 节奏模式（按时间自动跑）</summary>
 <div class="curvehead">
 <span>速度-时间 <span id="tlName">自定义</span></span>
 <span class="presets">
@@ -113,18 +177,13 @@ a{color:var(--acc)}
 <label class="chk"><input type="checkbox" id="progLoop"> 循环播放</label>
 <button id="btnPlay">开始</button>
 </div>
-</details><div id="bat" class="bat"></div>
-<label class="chk"><input type="checkbox" id="autoCenter" checked> 松手自动回中位（推荐）</label>
+</details>
+<a id="navWifi" href="/wifi">配置路由器 / 切换网络 →</a>
+<a id="navSweep" href="/sweep">自动扫描测试（22 秒）→</a>
 </div>
-<button id="btnConn">连接蓝牙</button>
-<button id="btnStop" disabled>刹 车 停 车</button>
-<p class="tip" id="tip">
-选好方向，往右推就是加速；松手自动回停。<br>
-锁屏或切到别的 App，车会 <b>自动停车</b>（无指令即回中位）。<br>
-<a id="navWifi" href="/wifi">配置路由器 / 切换网络 →</a><br>
-<a id="navSweep" href="/sweep">自动扫描测试（诊断用，22 秒）→</a>
-</p>
+</details>
 <button id="btnMode" style="display:none">切换固件模式</button>
+</div>
 <script>
 'use strict';
 var VBAT_ENABLED=false;
@@ -137,6 +196,7 @@ var btnStop=$('btnStop'), btnConn=$('btnConn'), navWifi=$('navWifi'), navSweep=$
 var autoCenter=$('autoCenter'), btnMinus=$('btnMinus'), btnPlus=$('btnPlus'), batEl=$('bat');
 var dirFwd=$('dirFwd'), dirRev=$('dirRev'), scaleEnd=$('scaleEnd');
 var btnMode=document.getElementById('btnMode');
+var pwUsEl=document.getElementById('pwUs');
 var sigEl=document.getElementById('sig');
 var mode='probe';
 var targetUs=US_NEU, lastSent=-1, lastSentT=0;
@@ -155,7 +215,10 @@ function usToPos(u){ return Math.round(Math.abs(clampUs(u)-US_NEU) * POS_MAX / 5
 var CVW=300, CVH=104;
 function dirText(u){ return u>US_NEU+2?'正转':(u<US_NEU-2?'反转':'停'); }
 function paint(){
-pwEl.textContent=targetUs;
+var pct=Math.round(Math.abs(targetUs-US_NEU)/500*100);
+pwEl.textContent=pct;
+if(slider) slider.style.setProperty('--p', pct+'%');
+if(pwUsEl) pwUsEl.textContent=targetUs+' µs';
 var d=dirText(targetUs);
 dirEl.textContent=d;
 dirEl.className='dir'+(d==='正转'?' f':(d==='反转'?' r':''));
